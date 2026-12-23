@@ -13,16 +13,13 @@ Notes for AI coding agents are in [AGENTS.md](AGENTS.md).
 ## Installation
 
 
-Python 3.11 or newer. session-runner is not on PyPI yet. Install it from GitHub together with the packages under it. [session-recorder](https://github.com/OperantKit/session-recorder), which writes OKL log files, is one of them, because experiment-core depends on it:
+Python 3.11 or newer. Install from PyPI. The distribution is named `operantkit-session-runner`; the import name is `session_runner`. The packages under it are installed with it. [session-recorder](https://github.com/OperantKit/session-recorder), which writes OKL log files, is one of them, because experiment-core depends on it:
 
 ```bash
-# Until the PyPI release, install from GitHub together with its OperantKit dependencies.
-G=git+https://github.com/OperantKit
-pip install $G/contingency-dsl-py $G/contingency-py $G/experiment-core \
-  $G/session-runner $G/session-recorder
+pip install operantkit-session-runner
 ```
 
-pip resolves the dependencies between them, and `pip check` reports nothing. No third-party packages are needed.
+No third-party packages are needed.
 
 ## Example
 
@@ -96,7 +93,7 @@ session-runner does not poll hardware; the loop that reads devices and calls the
 
 ## Limitations
 
-- Not on PyPI yet, and the API can still change.
+- The API can still change.
 - The runner keeps no clock of its own: your code passes the timestamps, and they must not decrease. Timing accuracy depends on that code.
 - Under a concurrent schedule, `handle_response` sends every response to operandum 0; use `handle_response_on`.
 - Time-based schedules advance only when you call `handle_tick`.
@@ -107,9 +104,7 @@ session-runner does not poll hardware; the loop that reads devices and calls the
 ```bash
 git clone https://github.com/OperantKit/session-runner && cd session-runner
 python -m venv .venv
-G=git+https://github.com/OperantKit
-.venv/bin/python -m pip install --no-deps $G/contingency-dsl-py $G/contingency-py $G/experiment-core $G/session-recorder -e .
-.venv/bin/python -m pip install pytest pytest-cov
+.venv/bin/python -m pip install -e ".[test]"
 .venv/bin/pytest
 ```
 

@@ -13,16 +13,13 @@ AI のコーディングエージェント向けの案内は [AGENTS.md](AGENTS.
 ## インストール
 
 
-Python 3.11 以上が必要です。session-runner はまだ PyPI に登録されていません。本体とその下のパッケージを一緒に GitHub から入れます。OKL のログファイルを書く [session-recorder](https://github.com/OperantKit/session-recorder) も、experiment-core が依存しているので、その 1 つです。
+Python 3.11 以上が必要です。PyPI から入れます。配布名は `operantkit-session-runner`、import 名は `session_runner` です。その下のパッケージも一緒に入ります。OKL のログファイルを書く [session-recorder](https://github.com/OperantKit/session-recorder) も、experiment-core が依存しているので、その 1 つです。
 
 ```bash
-# PyPI に公開されるまでは、OperantKit の依存と一緒に GitHub から入れる。
-G=git+https://github.com/OperantKit
-pip install $G/contingency-dsl-py $G/contingency-py $G/experiment-core \
-  $G/session-runner $G/session-recorder
+pip install operantkit-session-runner
 ```
 
-依存は pip が解決するので、`pip check` は何も報告しません。OperantKit 以外のパッケージは要りません。
+OperantKit 以外のパッケージは要りません。
 
 ## 例
 
@@ -96,7 +93,7 @@ session-runner はハードウェアを読みに行きません。装置を読�
 
 ## 制限
 
-- まだ PyPI に登録されておらず、API は変わることがあります。
+- API は変わることがあります。
 - 自前の時計を持ちません。時刻は呼び出す側のコードが渡し、減ってはいけません。時間の精度はそのコードで決まります。
 - 並立スケジュールでは、`handle_response` はすべての反応をオペランダム 0 に送ります。`handle_response_on` を使ってください。
 - 時間に基づくスケジュールは、`handle_tick` を呼んだときにだけ進みます。
@@ -107,9 +104,7 @@ session-runner はハードウェアを読みに行きません。装置を読�
 ```bash
 git clone https://github.com/OperantKit/session-runner && cd session-runner
 python -m venv .venv
-G=git+https://github.com/OperantKit
-.venv/bin/python -m pip install --no-deps $G/contingency-dsl-py $G/contingency-py $G/experiment-core $G/session-recorder -e .
-.venv/bin/python -m pip install pytest pytest-cov
+.venv/bin/python -m pip install -e ".[test]"
 .venv/bin/pytest
 ```
 
