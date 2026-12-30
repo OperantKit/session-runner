@@ -2,28 +2,26 @@
 
 :gb: [English README](README.md)
 
-session-runner は、反応を生み出すものが何であってもオペラントのセッションを動かします。GUI のボタン、Web やゲームの実験でのキー入力、仮想被験体、テスト、ハードウェアのループのどれでもかまいません。反応ごと、時計の刻みごと、強化子の提示の終わりごとに 1 回呼ぶと、セッションを進め、起きたイベントをそのつど 1 つ以上の受け手 (メモリ、OKL のログファイル、実時間の表示器) に送ります。[OperantKit](https://github.com/OperantKit) の中では、[experiment-core](https://github.com/OperantKit/experiment-core) のセッションの上に載る駆動役です。
+**外部の入力とセッションを結ぶ駆動部。**
 
-- **どのイベントも、すべての受け手に順番どおり届きます。** `tee(...)` で同じ流れをメモリ・ファイル・表示器に同時に送れます。
-- **並立スケジュールでは、反応と強化子ごとにオペランダム**(レバーやキー) を記録し、オペランダムごとの反応数を数えます。
-- **セッションは終了条件**(強化子の回数か制限時間) で終わります。呼び出す側のコードで回数を数える必要はありません。
+反応・時間の経過・強化の終了を呼び出しとして受け取り、セッションを進め、生じた出来事を受け手 (sink) へ渡す。入力の源を問わない。GUI、ゲーム、Web サーバ、装置のループが、同じ 4 つの呼び出しでセッションを駆動する。
 
-AI のコーディングエージェント向けの案内は [AGENTS.md](AGENTS.md) にあります。
+| 呼び出し | 意味 |
+|---|---|
+| `handle_response(t)` | 時刻 `t` の反応 |
+| `handle_response_on(i, t)` | 並立スケジュールでの、オペランダム `i` への反応 |
+| `handle_tick(t)` | 反応を伴わない時間の経過 |
+| `end_reinforcement(t)` | 強化子の提示の終了 |
 
-## インストール
+## 保証
 
+- **順序の保存。** 各呼び出しで生じた出来事は、その呼び出しが返る前に、生じた順で受け手へ渡る。
+- **受け手の独立。** `EventSink` を満たす任意の対象が受け手となる。`tee` は、1 つのセッションを複数の受け手へ同じ順序で配る。
+- **強化中の反応の分離。** 強化子の提示中の反応は記録し、スケジュールには数えない。
+- **制限時間の適用。** `TimeLimitExit` のもとで制限時刻以後に届いた反応は、記録せずにセッションを終える。強化子の提示中であれば、反応を記録し、提示の終了とともに終える。
+- **機器時刻の分離。** `device_time` は記録にのみ残り、スケジュールの判定に影響しない。
 
-Python 3.11 以上が必要です。PyPI から入れます。配布名は `operantkit-session-runner`、import 名は `session_runner` です。その下のパッケージも一緒に入ります。OKL のログファイルを書く [session-recorder](https://github.com/OperantKit/session-recorder) も、experiment-core が依存しているので、その 1 つです。
-
-```bash
-pip install operantkit-session-runner
-```
-
-OperantKit 以外のパッケージは要りません。
-
-## 例
-
-[contingency-dsl](https://github.com/OperantKit/contingency-dsl) で書いた並立スケジュールを、強化子を 3 回提示するまで動かし、すべてのイベントを受け手に集めます。
+## インタフェース
 
 ```python
 from contingency_dsl import parse
@@ -34,80 +32,68 @@ from session_runner import SessionConfig, SessionRunner
 sink = InMemorySink()
 runner = SessionRunner(
     SessionConfig(
-        name="conc-fr",
-        schedule=from_dsl(parse("Conc(FR 3, FR 5, COD=2s)")),
-        exit_condition=ReinforcementCountExit(count=3),
+        name="demo",
+        schedule=from_dsl(parse("FR 3")),
+        exit_condition=ReinforcementCountExit(count=1),
     ),
     sink=sink,
 )
-runner.start(start_time=0.0)
-t = 0.0
-while not runner.is_finished:
-    t += 1.0
-    if runner.is_reinforcing:
-        runner.end_reinforcement(t)  # 1 秒間の強化子への接近
-        continue
-    operandum = 0 if (t // 10) % 2 == 0 else 1  # 10 秒ごとにオペランダムを切り替え
-    runner.handle_response_on(operandum, t)
 
-print(runner.state_name, runner.reinforcement_count, runner.component_responses)
-# FINISHED 3 [7, 5]
-print([(e["timestamp"], e["operandum"]) for e in sink.to_dicts() if "potency" in e])
-# [(3.0, 0), (7.0, 0), (14.0, 1)]  — 強化子の提示時刻と、それを生んだオペランダム
+runner.start(0.0)
+for t in (1.0, 2.0, 3.0):
+    runner.handle_response(t)
+print(runner.state_name)  # REINFORCING
+
+runner.end_reinforcement(6.0)
+print(runner.state_name, runner.total_responses)  # FINISHED 3
+print([(type(e).__name__, e.timestamp) for e in sink.events][3:6])
+# [('ResponseEvent', 3.0), ('ReinforcerStartEvent', 3.0), ('StateChangeEvent', 3.0)]
 ```
 
-被験体は最初の 10 秒はオペランダム 0 で、そのあとはオペランダム 1 で毎秒 1 回反応します。オペランダム 1 での最初の強化子は 14 秒です。2 秒の切り替え遅延 (COD)、つまり切り替え直後に反応を強化しない時間が過ぎてから始まった 5 回の反応 (FR 5) によるものです。
+時間に基づくスケジュールと制限時間は、`handle_tick` を呼んだ時点で評価される。反応のない区間では、呼び出し側が時刻を与え続ける。
 
-### ログファイルを同時に書く
+[並立スケジュール、記録の同時書き込み、API の全体](docs/ja/usage.md)
 
-`tee` はイベントを複数の受け手に送ります。session-recorder の `OklSink` は、イベントを OperantKit の素のテキストのログである OKL ファイル (短いヘッダと、1 イベントにつきタブ区切りの 1 行) として書きます。
+## 導入
 
-```python
-from contingency import ScheduleBuilder
-from session_recorder import OklSink
-from session_runner import tee
-
-okl_sink = OklSink("session.okl")
-okl_sink.write_header(session_name="demo", clock_type="ManualClock", session_start=0.0)
-
-runner = SessionRunner(
-    SessionConfig(name="demo", schedule=ScheduleBuilder.fr(3)),
-    sink=tee(InMemorySink(), okl_sink),
-)
-```
-
-## API
-
-- `SessionConfig(name, schedule, exit_condition=None, metadata={})`: 何を動かすか。
-- `SessionRunner(config, sink=None, clock=time.time)`: 駆動役。受け手を渡さないと、イベントは `InMemorySink` に送られます。
-  - `start(start_time=None)`
-  - `handle_response(timestamp, *, device_time=None)`: 単一スケジュールでの反応。
-  - `handle_response_on(operandum, timestamp, *, device_time=None)`: 並立スケジュールでの、オペランダム `operandum` (0、1、…) への反応。
-  - `device_time` (省略可、両方のメソッド): 機器が自分の時計で反応に付けた時刻。記録用として `ResponseEvent` に残し、スケジュールは `timestamp` だけで進みます。
-  - `handle_tick(timestamp)`: 時間の経過。反応が無いあいだも FI・VI・FT・VT・DRO と制限時間を判定させます。
-  - `end_reinforcement(timestamp)`: 強化子の提示の終わり。
-  - `is_finished`、`is_reinforcing`、`state_name`、`reinforcement_count`、`total_responses`、`component_responses`、`session_metadata`。
-- `tee(*sinks)`: 渡したすべての受け手に転送する 1 つの受け手。
-
-session-runner はハードウェアを読みに行きません。装置を読んでこれらのメソッドを呼ぶループは [experiment-io](https://github.com/OperantKit/experiment-io) の `drive` です。すぐ使えるコマンドラインの実行器には [operantkit-cli](https://github.com/OperantKit/operantkit-cli) を使います。
-
-## 制限
-
-- API は変わることがあります。
-- 自前の時計を持ちません。時刻は呼び出す側のコードが渡し、減ってはいけません。時間の精度はそのコードで決まります。
-- 並立スケジュールでは、`handle_response` はすべての反応をオペランダム 0 に送ります。`handle_response_on` を使ってください。
-- 時間に基づくスケジュールは、`handle_tick` を呼んだときにだけ進みます。
-- 1 つの実行器は 1 個体の 1 セッションに使います。
-
-## 開発
+Python 3.11 以上を要する。
 
 ```bash
-git clone https://github.com/OperantKit/session-runner && cd session-runner
-python -m venv .venv
-.venv/bin/python -m pip install -e ".[test]"
-.venv/bin/pytest
+pip install operantkit-session-runner
 ```
 
-## ライセンス
+import 名は `session_runner` である。
 
-MIT です。[LICENSE](LICENSE) を参照してください。
+## 境界
+
+- 装置を読まない。時刻も生成しない。入力と時刻は、呼び出し側が与える。
+- 逆行する時刻は例外となる。ただし、その反応は棄却されず、反応数と記録に残る。時刻の単調性は、呼び出し側が守らなければならない。
+- 強化回数で終えたセッションに反応を渡すと、終了後の反応として記録される。`is_finished` を確かめてから渡す。
+- 1 つの `SessionRunner` は、1 個体の 1 セッションに対応する。
+- API は安定していない。
+
+## 位置
+
+| 層 | パッケージ |
+|---|---|
+| 強化の判定 | [contingency-py](https://github.com/OperantKit/contingency-py) |
+| セッションの状態 | [experiment-core](https://github.com/OperantKit/experiment-core) |
+| **入力とセッションの接続** | **session-runner** |
+| 装置の入出力 | [experiment-io](https://github.com/OperantKit/experiment-io) |
+| 記録 | [session-recorder](https://github.com/OperantKit/session-recorder) |
+
+[operantkit-cli](https://github.com/OperantKit/operantkit-cli) は、これらを 1 つのコマンドに束ねる。[session-visualizer](https://github.com/OperantKit/session-visualizer) は、受け手としてセッションを表示する。
+
+## 検証
+
+```bash
+pip install -e ".[test]"
+pytest
+```
+
+## 文書
+
+- [使い方と API](docs/ja/usage.md)
+- [AI のコーディングエージェント向けの案内](AGENTS.md)
+
+MIT ライセンス。[LICENSE](LICENSE)
