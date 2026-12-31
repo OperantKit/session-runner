@@ -68,6 +68,7 @@ runner = SessionRunner(
   - `handle_tick(timestamp)`: 時間の経過。反応が無いあいだも FI・VI・FT・VT・DRO と制限時間を判定させます。
   - `end_reinforcement(timestamp)`: 強化子の提示の終わり。
   - `is_finished`、`is_reinforcing`、`state_name`、`reinforcement_count`、`total_responses`、`component_responses`、`session_metadata`。
+  - セッションが終わるまでは、前の呼び出しより前の時刻を渡すと `ScheduleStateError`（`contingency.errors`）、スケジュールに無いオペランダムを渡すと `IndexError` になります。どちらの呼び出しも、反応数と記録を変えません。
 - `tee(*sinks)`: 渡したすべての受け手に転送する 1 つの受け手。
 
 session-runner はハードウェアを読みに行きません。装置を読んでこれらのメソッドを呼ぶループは [experiment-io](https://github.com/OperantKit/experiment-io) の `drive` です。すぐ使えるコマンドラインの実行器には [operantkit-cli](https://github.com/OperantKit/operantkit-cli) を使います。

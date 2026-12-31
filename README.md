@@ -67,7 +67,7 @@ The import name is `session_runner`.
 ## Scope
 
 - It reads no device and generates no time. The caller supplies both the input and the time.
-- A time that runs backward raises an exception. The response is not discarded, however: it stays in the count and in the record. The caller must keep time monotonic.
+- A time that runs backward raises an exception, and the call changes neither the counts nor the record. The caller must keep time monotonic.
 - A response passed to a session that ended by its number of reinforcers is recorded as a response after the end. Check `is_finished` first.
 - One `SessionRunner` corresponds to one session of one subject.
 - The API is not stable.

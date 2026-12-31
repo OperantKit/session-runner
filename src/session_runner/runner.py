@@ -17,6 +17,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from contingency.errors import ScheduleStateError
 from experiment_core import (
     EventSink,
     InMemorySink,
@@ -28,6 +29,9 @@ from experiment_core import (
 )
 
 from .config import SessionConfig
+
+# Two times this close count as equal, as they do for the schedules.
+_TIME_TOLERANCE = 1e-9
 
 
 def tee(*sinks: EventSink) -> EventSink:
@@ -57,6 +61,10 @@ class SessionRunner:
     If no sink is supplied the runner attaches an
     :class:`~experiment_core.InMemorySink`, accessible via
     :attr:`sink`.
+
+    Until the session is finished, a time before that of an earlier call
+    raises :class:`~contingency.errors.ScheduleStateError`. The rejected
+    call changes neither the counts nor the state nor the record.
     """
 
     def __init__(
@@ -71,6 +79,8 @@ class SessionRunner:
         self.sink: EventSink = sink if sink is not None else InMemorySink()
         self._clock = clock
         self._mirrored_count = 0
+        # Latest time of an accepted call; ``None`` before the start.
+        self._last_time: float | None = None
 
         self.session = Session(
             schedule=config.schedule,
@@ -98,6 +108,8 @@ class SessionRunner:
         """
         if start_time is None:
             start_time = self._clock()
+        if self.session.state == SessionState.IDLE:
+            self._last_time = start_time
         self.session.start(start_time)
         self._sync_events()
 
@@ -117,6 +129,7 @@ class SessionRunner:
         after the limit is not recorded: it ends the session at its
         timestamp instead (see :meth:`_ends_by_time_limit`).
         """
+        self._advance_time(timestamp)
         if self._ends_by_time_limit(timestamp):
             return
         self.total_responses += 1
@@ -143,13 +156,18 @@ class SessionRunner:
 
         ``device_time`` has the same meaning as in :meth:`handle_response`.
         A response at or after a time limit is not recorded, as in
-        :meth:`handle_response`.
+        :meth:`handle_response`. An ``operandum`` that the schedule does
+        not have raises :class:`IndexError` and is not recorded either.
         """
         if not self.session._is_concurrent:
             raise ValueError(
                 "handle_response_on requires a concurrent schedule; "
                 "use handle_response() for single-component sessions."
             )
+        n_components = len(self.component_responses)
+        if not 0 <= operandum < n_components:
+            raise IndexError(f"operandum {operandum} out of range (n_components={n_components})")
+        self._advance_time(timestamp)
         if self._ends_by_time_limit(timestamp):
             return
         self.total_responses += 1
@@ -171,17 +189,30 @@ class SessionRunner:
         Required for time-based schedules (FI, VI, FT, VT, DRO) and
         for time-limit exit conditions to fire.
         """
+        self._advance_time(timestamp)
         self.session.update(timestamp, self.total_responses)
         self._sync_events()
 
     def end_reinforcement(self, timestamp: float) -> None:
         """Conclude the pending reinforcer delivery."""
+        self._advance_time(timestamp)
         self.session.end_reinforcement(timestamp)
         self._sync_events()
 
     # ------------------------------------------------------------------
     # Internal bookkeeping
     # ------------------------------------------------------------------
+
+    def _advance_time(self, timestamp: float) -> None:
+        """Reject a time that runs backward, before anything is changed."""
+        if self._last_time is None or self.session.state == SessionState.FINISHED:
+            return
+        # Written so that NaN is rejected as well.
+        if not timestamp >= self._last_time - _TIME_TOLERANCE:
+            raise ScheduleStateError(
+                f"time ran backward: {timestamp} is before {self._last_time}; nothing was recorded"
+            )
+        self._last_time = max(self._last_time, timestamp)
 
     def _ends_by_time_limit(self, timestamp: float) -> bool:
         """End the session if a response at ``timestamp`` is past the time limit.

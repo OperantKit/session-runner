@@ -68,6 +68,7 @@ runner = SessionRunner(
   - `handle_tick(timestamp)`: the passage of time, so FI, VI, FT, VT, DRO, and time limits are evaluated when no response occurs.
   - `end_reinforcement(timestamp)`: the end of reinforcer delivery.
   - `is_finished`, `is_reinforcing`, `state_name`, `reinforcement_count`, `total_responses`, `component_responses`, `session_metadata`.
+  - Until the session is finished, a time before that of an earlier call raises `ScheduleStateError` (from `contingency.errors`), and an operandum the schedule does not have raises `IndexError`. Neither call changes the counts or the record.
 - `tee(*sinks)`: one sink that forwards to all of them.
 
 session-runner does not poll hardware; the loop that reads devices and calls these methods is `drive` in [experiment-io](https://github.com/OperantKit/experiment-io). For a ready-made command-line runner use [operantkit-cli](https://github.com/OperantKit/operantkit-cli).
