@@ -15,6 +15,7 @@ For the session state machine itself see experiment-core. For writing OKL v1 fil
 - Each call (`handle_response`, `handle_response_on`, `handle_tick`, `end_reinforcement`) forwards every new event to the sink in order; `tee(...)` sends the same stream to several sinks.
 - Concurrent schedules: `handle_response_on(index, timestamp)` routes the response to one component, records the operandum on `ResponseEvent` and on the reinforcer events, and keeps `component_responses`.
 - Time-based schedules (FI, VI, FT, VT, DRO) and `TimeLimitExit` advance with `handle_tick(timestamp)` when no response occurs.
+- A session under FR or VI that died partway goes on from its log: `resume_metadata(config)` in the header before the start, `resume_session(log, new_file)` afterwards. Do not append to the stopped log by hand.
 - Reinforcer delivery and session end are states (`is_reinforcing`, `is_finished`) driven by experiment-core exit conditions, not counters kept by the caller.
 
 ## Why not a 50-line hand-written session loop?
@@ -25,7 +26,7 @@ A loop that calls the schedule directly has to re-create bookkeeping that the re
 - **Operanda are recorded.** `handle_response_on(index, timestamp)` routes a response to one component of a concurrent schedule, records the operandum on the `ResponseEvent` and on the reinforcer events, and keeps `component_responses`.
 - **Time-based schedules need ticks.** `handle_tick(timestamp)` advances FI, VI, FT, VT, DRO and time-limit exits when no response occurs.
 - **Reinforcer delivery and exit are states.** `is_reinforcing` stays true until `end_reinforcement`; the session ends through `ReinforcementCountExit` or `TimeLimitExit`, not through a counter in the caller.
-- **Any input source.** The same calls are used by a GUI, a simulator, a test, or the hardware loop in experiment-io; the runner does not poll hardware or depend on a file format.
+- **Any input source.** The same calls are used by a GUI, a simulator, a test, or the hardware loop in experiment-io; the runner does not poll hardware or require a log file.
 
 ## Do not
 

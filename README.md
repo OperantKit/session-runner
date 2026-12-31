@@ -20,6 +20,7 @@ It receives responses, the passage of time, and the end of reinforcement as call
 - **Responses during reinforcement are kept apart.** They are recorded and do not count toward the schedule.
 - **Time limits apply to responses.** Under `TimeLimitExit`, a response at or after the limit ends the session and is not recorded. During a reinforcer delivery, responses are still recorded, and the session ends with the delivery.
 - **Device time is kept apart.** `device_time` enters the record only and never affects a decision of the schedule.
+- **A stopped session can be resumed.** For FR and VI, `resume_session` rebuilds the session from its log and writes the rest to a second file. The stopped log is not changed.
 
 ## Interface
 
@@ -52,7 +53,7 @@ print([(type(e).__name__, e.timestamp) for e in sink.events][3:6])
 
 Time-based schedules and time limits are evaluated when `handle_tick` is called. Where no response arrives, the caller keeps supplying the time.
 
-[Concurrent schedules, writing a log at the same time, and the full API](docs/en/usage.md)
+[Concurrent schedules, writing a log at the same time, resuming a stopped session, and the full API](docs/en/usage.md)
 
 ## Installation
 
@@ -66,7 +67,7 @@ The import name is `session_runner`.
 
 ## Scope
 
-- It reads no device and generates no time. The caller supplies both the input and the time.
+- It reads no device and generates no time. The caller supplies both the input and the time. Only the `session-runner` command has a virtual subject, with simulated time.
 - A time that runs backward raises an exception, and the call changes neither the counts nor the record. The caller must keep time monotonic.
 - A response passed to a session that ended by its number of reinforcers is recorded as a response after the end. Check `is_finished` first.
 - One `SessionRunner` corresponds to one session of one subject.

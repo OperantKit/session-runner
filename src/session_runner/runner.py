@@ -260,6 +260,11 @@ class SessionRunner:
         return self.session.state == SessionState.REINFORCING
 
     @property
+    def last_time(self) -> float | None:
+        """Latest time of an accepted call; ``None`` before the start."""
+        return self._last_time
+
+    @property
     def reinforcement_count(self) -> int:
         """Forwards :attr:`Session.reinforcement_count` for observers."""
         return self.session.reinforcement_count

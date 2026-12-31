@@ -12,10 +12,19 @@ This package owns *driving* a session from external triggers
 from __future__ import annotations
 
 from .config import SessionConfig
+from .resume import ResumeError, resume_metadata, resume_session
 from .runner import SessionRunner, tee
 
 try:
     from session_runner._version import __version__
 except ImportError:
     __version__ = "0.0.0+unknown"
-__all__ = ["SessionConfig", "SessionRunner", "__version__", "tee"]
+__all__ = [
+    "ResumeError",
+    "SessionConfig",
+    "SessionRunner",
+    "__version__",
+    "resume_metadata",
+    "resume_session",
+    "tee",
+]
