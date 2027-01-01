@@ -12,7 +12,7 @@ license = { file = "LICENSE" }
 authors = [{ name = "operantkit contributors" }]
 dependencies = [
     "operantkit-experiment-core>=0.2,<0.3",
-    "operantkit-contingency-py>=0.1,<0.2",
+    "operantkit-contingency-py>=0.1.11,<0.2",
     "operantkit-contingency-dsl-py>=0.1.1,<0.2",
     "operantkit-session-recorder>=0.2,<0.3",
 ]
