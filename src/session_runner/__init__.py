@@ -13,13 +13,14 @@ from __future__ import annotations
 
 from .config import SessionConfig
 from .resume import ResumeError, resume_metadata, resume_session
-from .runner import SessionRunner, tee
+from .runner import PhaseSpan, SessionRunner, tee
 
 try:
     from session_runner._version import __version__
 except ImportError:
     __version__ = "0.0.0+unknown"
 __all__ = [
+    "PhaseSpan",
     "ResumeError",
     "SessionConfig",
     "SessionRunner",

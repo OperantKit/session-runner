@@ -331,3 +331,23 @@ def test_command_says_how_to_go_on_after_a_failed_write(
     assert error.value.code == 1
     assert f"--resume {out}" in capsys.readouterr().err
     assert main(["--resume", str(out)]) == 0
+
+
+def test_a_log_with_habituation_responses_is_refused(tmp_path: Path) -> None:
+    config = SessionConfig(name="s", schedule=FR(3))
+    sink = OklSink(tmp_path / "a.okl")
+    sink.write_header(
+        session_name="s",
+        clock_type="ManualClock",
+        session_start=0.0,
+        metadata=resume_metadata(config),
+    )
+    runner = SessionRunner(config, sink)
+    runner.begin_phase("habituation", 0.0)
+    runner.handle_response(1.0)
+    runner.end_phase(5.0)
+    runner.start(5.0)
+    runner.handle_response(6.0)
+    with pytest.raises(ResumeError):
+        resume_session(tmp_path / "a.okl", tmp_path / "b.okl")
+    assert not (tmp_path / "b.okl").exists()

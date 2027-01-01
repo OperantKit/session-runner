@@ -32,6 +32,9 @@ A loop that calls the schedule directly has to re-create bookkeeping that the re
 
 - Do not call `handle_response` for a concurrent schedule; it routes every response to operandum 0. Use `handle_response_on`.
 - Do not forget `end_reinforcement(timestamp)`; the runner stays in the reinforcing state until it is called.
+- Do not send responses or ticks before `start` without a phase; they raise `RuntimeError`. Wrap habituation responses in `begin_phase(label, timestamp)` and `end_phase(timestamp)`.
+- Do not expect responses after the session has finished in the log; they are dropped. Call `begin_phase` once `is_finished` is true to keep them.
+- Do not call `start` twice; the second call raises `RuntimeError`. Create a new runner for the next session.
 - Do not rely on `handle_response` alone for FI, VI, FT, VT, or DRO; send `handle_tick` on a regular clock.
 - Do not pass decreasing timestamps, and do not reuse one runner across subjects or sessions.
 - Do not describe reinforcers as "rewards" or explain response rates by inner states.

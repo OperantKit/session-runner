@@ -28,7 +28,7 @@ runner.end_reinforcement(timestamp=4.0)
 print(runner.state_name)  # FINISHED
 ```
 
-Without a `sink` argument the runner collects events in an `InMemorySink` (`runner.sink.events`). Use `handle_response_on(index, timestamp)` for concurrent schedules and `handle_tick(timestamp)` for time-based schedules.
+Without a `sink` argument the runner collects events in an `InMemorySink` (`runner.sink.events`). To record a habituation period, call `begin_phase("habituation", timestamp)` and `end_phase(timestamp)` before `start`; its responses are logged but do not count toward the schedule. Without a phase, a response or tick before `start` raises `RuntimeError` and a response after the session has finished is not recorded. Use `handle_response_on(index, timestamp)` for concurrent schedules and `handle_tick(timestamp)` for time-based schedules.
 
 ## Docs
 

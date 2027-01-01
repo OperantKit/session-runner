@@ -17,6 +17,7 @@ It receives responses, the passage of time, and the end of reinforcement as call
 
 - **Order is preserved.** The events of a call reach the sink before the call returns, in the order in which they arose.
 - **Sinks are interchangeable.** Anything that satisfies `EventSink` can be a sink. `tee` delivers one session to several sinks in the same order.
+- **Habituation is kept apart.** Responses in a phase begun with `begin_phase`, before or after the session, are recorded and never reach the schedule.
 - **Responses during reinforcement are kept apart.** They are recorded and do not count toward the schedule.
 - **Time limits apply to responses.** Under `TimeLimitExit`, a response at or after the limit ends the session and is not recorded. During a reinforcer delivery, responses are still recorded, and the session ends with the delivery.
 - **Device time is kept apart.** `device_time` enters the record only and never affects a decision of the schedule.
@@ -53,7 +54,7 @@ print([(type(e).__name__, e.timestamp) for e in sink.events][3:6])
 
 Time-based schedules and time limits are evaluated when `handle_tick` is called. Where no response arrives, the caller keeps supplying the time.
 
-[Concurrent schedules, writing a log at the same time, resuming a stopped session, and the full API](docs/en/usage.md)
+[Concurrent schedules, writing a log at the same time, starting with a habituation period, resuming a stopped session, and the full API](docs/en/usage.md)
 
 ## Installation
 
@@ -69,7 +70,8 @@ The import name is `session_runner`.
 
 - It reads no device and generates no time. The caller supplies both the input and the time. Only the `session-runner` command has a virtual subject, with simulated time.
 - A time that runs backward raises an exception, and the call changes neither the counts nor the record. The caller must keep time monotonic.
-- A response passed to a session that ended by its number of reinforcers is recorded as a response after the end. Check `is_finished` first.
+- Responses after the session has finished are dropped without a message. To keep them, begin a phase with `begin_phase`.
+- A response or a tick before `start` and outside a phase raises an exception.
 - One `SessionRunner` corresponds to one session of one subject.
 - The API is not stable.
 
