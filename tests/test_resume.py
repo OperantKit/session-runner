@@ -7,7 +7,9 @@ lines of the uninterrupted file.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -314,24 +316,32 @@ def test_command_rejects_a_changed_header(old: str, new: str, tmp_path: Path) ->
     assert not (tmp_path / "a-resumed.okl").exists()
 
 
-def test_command_says_how_to_go_on_after_a_failed_write(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
-    write, calls = OklSink._write, []
-
-    def full_disk(self, text: str) -> None:
-        calls.append(text)
-        if len(calls) == 7:
-            raise OSError(28, "No space left on device")
-        write(self, text)
-
-    monkeypatch.setattr(OklSink, "_write", full_disk)
+def test_command_says_how_to_go_on_after_a_failed_write(tmp_path: Path, capsys) -> None:
+    argv = ["--schedule", "FR 5", "--exit-reinforcers", "2", "--output"]
+    whole = tmp_path / "whole" / "a.okl"  # the same name: it is in the header
+    assert main([*argv, str(whole)]) == 0
+    lines = whole.read_bytes().splitlines(keepends=True)
+    body = lines.index(f"{HEADER_TERMINATOR}\n".encode()) + 1
     out = tmp_path / "a.okl"
-    with pytest.raises(SystemExit) as error:
-        main(["--schedule", "FR 5", "--exit-reinforcers", "2", "--output", str(out)])
+    with _no_file_longer_than(len(b"".join(lines[: body + 5]))):
+        with pytest.raises(SystemExit) as error:
+            main([*argv, str(out)])
     assert error.value.code == 1
+    assert len(read_log(out).raw_records) == 5
     assert f"--resume {out}" in capsys.readouterr().err
     assert main(["--resume", str(out)]) == 0
+
+
+@contextlib.contextmanager
+def _no_file_longer_than(size: int) -> Iterator[None]:
+    """The system refuses to write past ``size``, as on a full disk."""
+    resource = pytest.importorskip("resource", reason="needs a limit on the size of files")
+    soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (size, hard))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (soft, hard))
 
 
 def test_a_log_with_habituation_responses_is_refused(tmp_path: Path) -> None:
