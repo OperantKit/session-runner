@@ -287,7 +287,7 @@ def test_command_rejects(argv: list[str], tmp_path: Path, monkeypatch, capsys) -
 def test_command_resumes_only_its_own_logs(full: Path, tmp_path: Path, capsys) -> None:
     with pytest.raises(SystemExit):
         main(["--resume", str(_cut(full, tmp_path / "a.okl", 4))])
-    assert "session-runner" in capsys.readouterr().err
+    assert "operantkit-session" in capsys.readouterr().err
     assert not (tmp_path / "a-resumed.okl").exists()
 
 

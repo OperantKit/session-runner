@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.scripts]
-session-runner = "session_runner.cli:main"
+operantkit-session = "session_runner.cli:main"
 
 [project.optional-dependencies]
 test = [

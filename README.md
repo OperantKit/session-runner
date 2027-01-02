@@ -68,7 +68,7 @@ The import name is `session_runner`.
 
 ## Scope
 
-- It reads no device and generates no time. The caller supplies both the input and the time. Only the `session-runner` command has a virtual subject, with simulated time.
+- It reads no device and generates no time. The caller supplies both the input and the time. Only the `operantkit-session` command has a virtual subject, with simulated time.
 - A time that runs backward raises an exception, and the call changes neither the counts nor the record. The caller must keep time monotonic.
 - Responses after the session has finished are dropped without a message. To keep them, begin a phase with `begin_phase`.
 - A response or a tick before `start` and outside a phase raises an exception.

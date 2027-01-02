@@ -1,12 +1,12 @@
-"""``session-runner``: a virtual session that can be stopped and resumed.
+"""``operantkit-session``: a virtual session that can be stopped and resumed.
 
 The virtual subject responds at a fixed interval, counted from the last
 response, from the end of the last reinforcer, or from the start. Time is
 simulated. Everything the subject does follows from the log, so a log that
 stops partway is enough to continue it::
 
-    session-runner --schedule "FR 5" --exit-reinforcers 20 --output a.okl
-    session-runner --resume a.okl
+    operantkit-session --schedule "FR 5" --exit-reinforcers 20 --output a.okl
+    operantkit-session --resume a.okl
 
 The second command leaves ``a.okl`` as it is and writes ``a-resumed.okl``.
 """
@@ -63,7 +63,7 @@ def _count(text: str) -> int:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="session-runner",
+        prog="operantkit-session",
         description="Run a session with a virtual subject that responds at a fixed interval, "
         "or resume one that stopped partway.",
     )
@@ -140,7 +140,7 @@ def _resume(args: argparse.Namespace) -> SessionRunner:
         or not (isinstance(duration, int | float) and 0 <= duration < math.inf)
         or not (KEY_EXIT_REINFORCERS in metadata or KEY_EXIT_TIME in metadata)
     ):
-        raise ResumeError(f"{args.resume} was not written by the session-runner command")
+        raise ResumeError(f"{args.resume} was not written by the operantkit-session command")
     return resume_session(args.resume, args.output)
 
 

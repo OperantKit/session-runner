@@ -129,11 +129,11 @@ print(runner.state_name)  # REINFORCING
 
 This needs a contingency-py whose FR and VI have `state()` and `restore()`.
 
-The `session-runner` command does the same with a virtual subject that responds at a fixed interval in simulated time:
+The `operantkit-session` command does the same with a virtual subject that responds at a fixed interval in simulated time:
 
 ```bash
-session-runner --schedule "FR 5" --exit-reinforcers 20 --output a.okl
-session-runner --resume a.okl   # if a.okl stopped partway: writes a-resumed.okl
+operantkit-session --schedule "FR 5" --exit-reinforcers 20 --output a.okl
+operantkit-session --resume a.okl   # if a.okl stopped partway: writes a-resumed.okl
 ```
 
 It resumes only logs that it wrote. It opens no device.

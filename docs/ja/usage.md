@@ -129,11 +129,11 @@ print(runner.state_name)  # REINFORCING
 
 FR と VI に `state()`・`restore()` がある contingency-py が要ります。
 
-`session-runner` コマンドは、模擬の時間の中で一定の間隔で反応する仮想被験体で、同じことをします。
+`operantkit-session` コマンドは、模擬の時間の中で一定の間隔で反応する仮想被験体で、同じことをします。
 
 ```bash
-session-runner --schedule "FR 5" --exit-reinforcers 20 --output a.okl
-session-runner --resume a.okl   # a.okl が途中で止まっていれば、a-resumed.okl を書く
+operantkit-session --schedule "FR 5" --exit-reinforcers 20 --output a.okl
+operantkit-session --resume a.okl   # a.okl が途中で止まっていれば、a-resumed.okl を書く
 ```
 
 再開できるのは、このコマンドが書いたログだけです。装置は開きません。
