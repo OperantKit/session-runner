@@ -19,7 +19,7 @@ from experiment_core import (
     ResponseEvent,
     TimeLimitExit,
 )
-from session_recorder import OklSink, read_log
+from session_recorder import OklSink, installed_versions, provenance, read_log, read_provenance
 from session_recorder.format import (
     APPARATUS_CODEBOOK,
     CANONICAL_CODEBOOK,
@@ -135,6 +135,7 @@ def test_new_file_points_to_the_stopped_one(full: Path, tmp_path: Path) -> None:
         **first.metadata,
         "resume.of": "../a.okl",
         "resume.body_sha256": hashlib.sha256("\n".join(_body(stopped)).encode()).hexdigest(),
+        **provenance(installed_versions("operantkit-session-runner")),
     }
     assert (second.session_name, second.subject_id) == ("s", "v1")
     assert (second.clock_type, second.timestamp) == ("ManualClock", START)
@@ -351,3 +352,16 @@ def test_a_log_with_habituation_responses_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ResumeError):
         resume_session(tmp_path / "a.okl", tmp_path / "b.okl")
     assert not (tmp_path / "b.okl").exists()
+
+
+def test_the_resumed_file_has_the_versions_of_the_resuming_software(
+    full: Path, tmp_path: Path
+) -> None:
+    stopped = _cut(full, tmp_path / "a.okl", 4)
+    text = stopped.read_text(encoding="utf-8")
+    old = '# meta:\n#   version.gone = "0.1"\n#   version.operantkit-session-runner = "0.0.1"\n'
+    stopped.write_text(text.replace("# meta:\n", old, 1), encoding="utf-8")
+    resume_session(stopped, tmp_path / "b.okl")
+    found = read_provenance(read_log(tmp_path / "b.okl").meta.metadata).versions
+    assert "gone" not in found
+    assert found["operantkit-session-runner"] != "0.0.1"

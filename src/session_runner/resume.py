@@ -40,7 +40,14 @@ from experiment_core import (
     StateChangeEvent,
     TimeLimitExit,
 )
-from session_recorder import OklSink, SessionLog, read_log
+from session_recorder import (
+    OklSink,
+    SessionLog,
+    installed_versions,
+    provenance,
+    read_log,
+    read_provenance,
+)
 from session_recorder.format import CANONICAL_CODEBOOK, HEADER_TERMINATOR, Field, parse_header
 
 from .config import SessionConfig
@@ -145,6 +152,10 @@ def resume_session(
 
     metadata[KEY_OF] = _relative(log_path, output_path.parent)
     metadata[KEY_HASH] = _body_hash(log_path)
+    # The versions of the stopped session stay in its own file.
+    for name in read_provenance(metadata).versions:
+        del metadata[f"version.{name}"]
+    metadata |= provenance(installed_versions("operantkit-session-runner"))
     output = OklSink(output_path)
     output.write_header(
         session_name=meta.session_name,

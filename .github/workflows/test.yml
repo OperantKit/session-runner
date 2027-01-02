@@ -19,7 +19,7 @@ env:
   # ">=0.1.1,<0.2"; siblings are built under this version instead.
   OPERANTKIT_SIBLING_VERSION: "0.1.1"
   # Siblings built under their own release line instead (name=version).
-  OPERANTKIT_SIBLING_VERSION_OVERRIDES: "experiment-core=0.2.3 session-recorder=0.2.6"
+  OPERANTKIT_SIBLING_VERSION_OVERRIDES: "experiment-core=0.2.3 session-recorder=0.2.7 contingency-py=0.1.13"
   # Repos the tests read from the parent directory (cloned, not installed).
   OPERANTKIT_NEIGHBORS: ""
 

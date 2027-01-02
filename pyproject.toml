@@ -12,9 +12,9 @@ license = { file = "LICENSE" }
 authors = [{ name = "operantkit contributors" }]
 dependencies = [
     "operantkit-experiment-core>=0.2.3,<0.3",
-    "operantkit-contingency-py>=0.1.11,<0.2",
+    "operantkit-contingency-py>=0.1.13,<0.2",
     "operantkit-contingency-dsl-py>=0.1.1,<0.2",
-    "operantkit-session-recorder>=0.2.6,<0.3",
+    "operantkit-session-recorder>=0.2.7,<0.3",
 ]
 
 [project.scripts]
@@ -24,12 +24,12 @@ operantkit-session = "session_runner.cli:main"
 test = [
     "pytest>=8",
     "pytest-cov",
-    "operantkit-session-recorder>=0.2.6,<0.3",
+    "operantkit-session-recorder>=0.2.7,<0.3",
 ]
 dev = [
     "pytest>=8",
     "pytest-cov",
-    "operantkit-session-recorder>=0.2.6,<0.3",
+    "operantkit-session-recorder>=0.2.7,<0.3",
     "ruff",
     "black",
 ]

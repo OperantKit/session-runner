@@ -15,13 +15,15 @@ from __future__ import annotations
 
 import argparse
 import math
+import secrets
 from collections.abc import Sequence
 from pathlib import Path
 
 from contingency import from_dsl
+from contingency.bridge import draws_without_seed
 from contingency_dsl import DslError, parse
 from experiment_core import ReinforcementCountExit, TimeLimitExit
-from session_recorder import OklSink, read_log
+from session_recorder import OklSink, installed_versions, provenance, read_log
 
 from .config import SessionConfig
 from .resume import (
@@ -107,8 +109,13 @@ def _start(args: argparse.Namespace) -> SessionRunner:
         if args.exit_time is not None
         else ReinforcementCountExit(args.exit_reinforcers)
     )
+    program = parse(args.schedule)
+    # The log keeps the seed, so the values of the session can be drawn again.
+    seed = secrets.randbits(32) if draws_without_seed(program) else None
     config = SessionConfig(
-        name=args.output.stem, schedule=from_dsl(parse(args.schedule)), exit_condition=limit
+        name=args.output.stem,
+        schedule=from_dsl(program, default_seed=seed),
+        exit_condition=limit,
     )
     config.metadata = {
         "dsl": args.schedule,
@@ -119,6 +126,7 @@ def _start(args: argparse.Namespace) -> SessionRunner:
             DEFAULT_DURATION if args.reinforcer_duration is None else args.reinforcer_duration
         ),
         **resume_metadata(config),
+        **provenance(installed_versions("operantkit-session-runner"), schedule_seed=seed),
     }
     sink = OklSink(args.output)
     sink.write_header(
